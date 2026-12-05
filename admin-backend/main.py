@@ -129,6 +129,17 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+@app.middleware("http")
+async def testsphere_security_headers(request, call_next):
+    """Security headers from TestSphere fix proposals (SEC-HDR-CSP, SEC-HDR-FRAME, SEC-HDR-REFERRER, SEC-HDR-XCTO)."""
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 # CORS middleware
 cors_origins = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")]
 app.add_middleware(
